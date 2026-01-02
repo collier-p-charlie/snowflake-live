@@ -1,0 +1,6 @@
+changelogFile=changelog-master.xml
+rollbackOnError=false
+
+url=jdbc:snowflake://${SNOWFLAKE_ACCOUNT}.snowflakecomputing.com/?authenticator=snowflake&db=${SNOWFLAKE_DATABASE}&schema=${SNOWFLAKE_SCHEMA}&warehouse=${SNOWFLAKE_WAREHOUSE}
+driver=net.snowflake.client.jdbc.SnowflakeDriver
+classpath=../snowflake-jdbc.jar

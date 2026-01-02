@@ -1,0 +1,58 @@
+[project]
+name = "snowflake-live"
+description = "Snowflake repository containing models and DMT migrations."
+authors = [
+  { name = "Charlie Collier", email = "collier.p.charlie@gmail.com" }
+]
+maintainers = [
+  { name = "Charlie Collier", email = "collier.p.charlie@gmail.com" }
+]
+readme = "README.md"
+license = "MIT"
+license-files = ["LICEN[CS]E*"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Framework :: Hatch"
+]
+version = "1.0.0"  # https://packaging.python.org/en/latest/discussions/versioning/
+requires-python = "==3.13.5"
+dependencies = [
+    "dbt-core>=1.11.2",
+    "dbt-snowflake>=1.11.0",
+    "sqlfluff>=3.5.0",
+]
+
+[project.optional-dependencies]
+# These will install if installing the subproject, e.g. "pip install .[name]" or --extra test
+test = [
+    # pre-commit hooks
+    "pre-commit>=4.3.0"
+]
+
+[project.urls]
+Documentation = ""
+Repository = "https://github.com/collier-p-charlie/snowflake-live"
+Issues = "https://github.com/collier-p-charlie/snowflake-live/issues"
+Changelog = "https://github.com/collier-p-charlie/snowflake-live/blob/main/CHANGELOG.md"
+
+[tool.sqlfluff.core]
+dialect = "snowflake"
+templater = "jinja"
+sql_file_exts = ".sql"
+
+exclude_rules = [
+    "layout.long_lines",
+    "ST06"  # stop re-ordering of columns in SELECT
+]
+
+[tool.sqlfluff.templater.jinja]
+load_macros_from_path = "dbt/macros"
+
+[tool.sqlfluff.rules.capitalisation.keywords]
+capitalisation_policy = "upper"
+
+[tool.sqlfluff.layout.type.alias_expression]
+spacing_before = "align"
+align_within = "select_clause"
+align_scope = "bracketed"

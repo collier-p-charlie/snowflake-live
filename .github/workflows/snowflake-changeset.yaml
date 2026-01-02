@@ -1,0 +1,92 @@
+# This workflow uses Liquibase to run the new changesets
+
+name: Snowflake Changeset
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+env:
+  DRIVER_VERSION: 3.28.0  # for Snowflake JDBC
+
+jobs:
+  liquibase-cmd:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v5.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Liquibase
+        uses: liquibase/setup-liquibase@v2
+        with:
+          version: '4.33.0'
+          edition: 'oss'
+
+      - name: Cache Snowflake JDBC
+        id: cache-jdbc
+        uses: actions/cache@v5
+        with:
+          path: snowflake-jdbc.jar
+          key: snowflake-jdbc-${{ env.DRIVER_VERSION }}
+
+      - name: Download Snowflake JDBC
+        if: steps.cache-jdbc.outputs.cache-hit != 'true'
+        run: |
+          echo "Cache missing, download Snowflake JDBC version ${DRIVER_VERSION}"
+          wget -O snowflake-jdbc.jar https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/${DRIVER_VERSION}/snowflake-jdbc-${DRIVER_VERSION}.jar
+
+      - name: Run liquibase validations
+        if: github.event_name == 'pull_request'
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_DATABASE: ${{ vars.SNOWFLAKE_DATABASE }}
+          SNOWFLAKE_SCHEMA: ${{ vars.SNOWFLAKE_SCHEMA }}
+          SNOWFLAKE_WAREHOUSE: ${{ vars.SNOWFLAKE_WAREHOUSE }}
+          LIQUIBASE_LIQUIBASE_SCHEMA_NAME: ${{ vars.SNOWFLAKE_SCHEMA }}
+          LIQUIBASE_COMMAND_USERNAME: ${{ vars.SNOWFLAKE_USERNAME }}
+          LIQUIBASE_COMMAND_PASSWORD: ${{ secrets.SNOWFLAKE_PAT }}
+        run: |
+          cd migrations
+          envsubst < liquibase.properties.template > liquibase.properties  # format the template
+          liquibase validate
+          liquibase updateSql
+
+      - name: Get version
+        if: github.event_name == 'push'
+        id: get-version
+        run: |
+          VERSION=$(grep ^version pyproject.toml | sed -r 's/^version = "(.*)"(.*)/\1/g')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Run database migration
+        if: github.event_name == 'push'  # not at PR time; after approval and merging
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_DATABASE: ${{ vars.SNOWFLAKE_DATABASE }}
+          SNOWFLAKE_SCHEMA: ${{ vars.SNOWFLAKE_SCHEMA }}
+          SNOWFLAKE_WAREHOUSE: ${{ vars.SNOWFLAKE_WAREHOUSE }}
+          LIQUIBASE_LIQUIBASE_SCHEMA_NAME: ${{ vars.SNOWFLAKE_SCHEMA }}
+          LIQUIBASE_COMMAND_USERNAME: ${{ vars.SNOWFLAKE_USERNAME }}
+          LIQUIBASE_COMMAND_PASSWORD: ${{ secrets.SNOWFLAKE_PAT }}
+        run: |  # liquibase tag is for possible rollbacks
+          cd migrations
+          envsubst < liquibase.properties.template > liquibase.properties
+          liquibase update
+          liquibase tag ${{ steps.get-version.outputs.version }}

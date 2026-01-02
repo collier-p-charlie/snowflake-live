@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: demo
+    database: "demo_{{ env_var('ENVIRONMENT') }}"
+    schema: source
+    tables:
+      - name: test
+        description: "A source test table in the demo database"
+        columns:
+          - name: pk1
+          - name: column2
+          - name: updated_at
