@@ -12,6 +12,13 @@ That is, given a version number `MAJOR.MINOR.PATCH`, increment the:
 - **PATCH** version when you make backwards compatible bug fixes
 
 
+## [1.1.0]() 2026-01-02
+
+### Added
+- Adding scripts for packaging assets into **ZIP** on **S3**.
+- For example, **Lambda** packages and code dependencies.
+
+
 ## [1.0.0]() 2026-01-02
 
 - Start of changelog.

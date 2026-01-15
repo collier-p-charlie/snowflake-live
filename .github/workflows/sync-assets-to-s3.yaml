@@ -1,0 +1,38 @@
+# This workflow will sync the assets/ directory to the relevant S3 bucket
+
+name: Sync assets to S3 bucket
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  id-token: write  # required for workload-identity-federation
+
+jobs:
+  build-and-deploy-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v5.1.1
+        with:
+          role-to-assume: ${{ vars.AWS_ASSET_ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Package and sync assets to S3
+        env:
+          ASSET_BUCKET: ${{ vars.AWS_S3_ASSET_BUCKET }}
+          GITHUB_REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          ASSETS=("infra/lambda_/packages")
+          .github/scripts/package-assets.sh "${ASSETS[@]}"
+
+          echo "Syncing assets/ directory to S3 bucket $ASSET_BUCKET"
+          aws s3 sync assets/ s3://$ASSET_BUCKET/$GITHUB_REPO_NAME/assets/

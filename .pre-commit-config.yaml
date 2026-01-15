@@ -7,6 +7,16 @@ repos:
         language: script
         pass_filenames: false
 
+  - repo: local
+    hooks:
+      - id: package-assets-hash
+        name: package asset hash
+        entry: .github/scripts/package-assets-hash.sh
+        language: script
+        pass_filenames: false
+        args:
+          - "infra/lambda_/packages"  # list of BASE_PATH to package into .zip
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:

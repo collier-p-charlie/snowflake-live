@@ -15,7 +15,7 @@ classifiers = [
     "Operating System :: OS Independent",
     "Framework :: Hatch"
 ]
-version = "1.0.0"  # https://packaging.python.org/en/latest/discussions/versioning/
+version = "1.1.0"  # https://packaging.python.org/en/latest/discussions/versioning/
 requires-python = "==3.13.5"
 dependencies = [
     "dbt-core>=1.11.2",
@@ -36,6 +36,74 @@ Repository = "https://github.com/collier-p-charlie/snowflake-live"
 Issues = "https://github.com/collier-p-charlie/snowflake-live/issues"
 Changelog = "https://github.com/collier-p-charlie/snowflake-live/blob/main/CHANGELOG.md"
 
+# pytest configuration
+[tool.pytest.ini_options]
+minversion = "6.0"
+pythonpath = "."
+testpaths = [
+    "tests"
+]
+addopts = [
+    "--verbosity=3",
+    "--cache-clear",
+    "-p", "no:warnings",
+    "--cov=.",
+    "--cov-report=xml:coverage.xml"
+]
+
+[tool.coverage.run]
+source = [
+    "infra/"
+]
+omit = [
+    "tests/**",
+    "**/__init__.py"
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+# Exclude these lines from coverage report
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "def __str__",
+    "def __repr__"
+]
+
+# Fail if total coverage is below the threshold
+fail_under = 80
+
+[tool.mypy]
+mypy_path = "."
+files = "infra/"
+explicit_package_bases = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["ALL"]  # See all rules here: https://docs.astral.sh/ruff/rules/
+ignore = [
+    "D100",
+    "D104",
+    "D205",
+    "E501"  # Ignore line length errors
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "ANN001",  # missing type
+    "S101",  # using `assert` for test; recommended with PyTest
+    "D101",
+    "D102"
+]
+
 [tool.sqlfluff.core]
 dialect = "snowflake"
 templater = "jinja"
@@ -43,7 +111,7 @@ sql_file_exts = ".sql"
 
 exclude_rules = [
     "layout.long_lines",
-    "ST06"  # stop re-ordering of columns in SELECT
+    "ST06"
 ]
 
 [tool.sqlfluff.templater.jinja]
